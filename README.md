@@ -605,21 +605,19 @@ AgroCare is being developed with a verification-first approach.
 
 ### Current project verification
 
-> **41/41 end-to-end agent-suite verification cases passing** according to the current project test suite.
-
-Run:
+Run the same agent suite as the pull request workflow from the repository root with Node.js 24. The suite simulates a weather service outage to exercise the fallback without a live request.
 
 ```bash
-npx tsx scripts/test-agent-suite.ts
+npm ci
+npm test
 ```
 
-For additional TypeScript validation:
+The root TypeScript check also covers the mobile app. Install its dependencies first.
 
 ```bash
-npx tsc --noEmit
+npm ci --prefix mobile
+npm run lint
 ```
-
-> Keep these numbers synchronized with the actual repository before every hackathon submission.
 
 ---
 
@@ -991,7 +989,7 @@ Explore the soil / supplier / agricultural knowledge modules.
 Run the automated validation suite.
 
 ```bash
-npx tsx scripts/test-agent-suite.ts
+npm test
 ```
 
 ### 10

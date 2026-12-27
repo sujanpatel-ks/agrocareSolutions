@@ -1,7 +1,9 @@
 // AGROCARE AI — COMPREHENSIVE MULTI-AGENT TEST SUITE
+import { mock } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { runAgroCareMasterPipeline } from '../server/agents/orchestrator';
 import { validateCropImage, runSentinelAnalyze } from '../server/agents/sentinelAgent';
-import { runContextEvaluate, fetchLiveWeather, calculateTreatmentWindow } from '../server/agents/contextEngine';
+import { runContextEvaluate, calculateTreatmentWindow } from '../server/agents/contextEngine';
 import { runPlannerPlan } from '../server/agents/plannerAgent';
 import { runSafetyCheck } from '../server/agents/safetyLayer';
 import { evaluateEscalation } from '../server/agents/escalationAgent';
@@ -31,6 +33,12 @@ function assert(condition: boolean, suite: string, name: string, message?: strin
 }
 
 async function runTests() {
+  // Simulate an unavailable weather service with measurable latency for the pipeline trace.
+  mock.method(globalThis, 'fetch', async () => {
+    await delay(10);
+    return new Response(null, { status: 503 });
+  });
+
   console.log('\n🌾 ========================================================');
   console.log('🌾 AGROCARE AI MULTI-AGENT DECISION & ACTION TEST SUITE');
   console.log('🌾 ========================================================\n');
@@ -66,12 +74,13 @@ async function runTests() {
   // ==========================================
   console.log('\n🌦️ Testing Suite 2: Context Intelligence & Weather Gates...');
   
-  // Test 2.1: Live or fallback weather evaluation
+  // Test 2.1: Offline weather fallback
   const contextOk = await runContextEvaluate({
     crop: 'Tomato',
     location: { lat: 13.3409, lng: 77.1010, name: 'Tumkur' }
   });
   assert(contextOk.agent === 'context', 'Context', 'Generates valid context intelligence payload');
+  assert(contextOk.status === 'degraded' && !contextOk.weatherAvailable, 'Context', 'Flags unavailable weather on HTTP 503');
   assert(typeof contextOk.humidity === 'number' && typeof contextOk.temperature === 'number', 'Context', 'Extracts valid environmental metrics');
 
   // Test 2.2: Rain expected treatment window calculation (BLOCK SPRAY)
